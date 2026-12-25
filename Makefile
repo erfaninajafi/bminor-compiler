@@ -9,7 +9,7 @@ OBJ      := $(patsubst src/%.cpp,build/%.o,$(SRC))
 DEP      := $(OBJ:.o=.d)
 BIN      := bin/bminor
 
-.PHONY: all clean test test-types test-symbols
+.PHONY: all clean test test-types test-symbols test-diagnostics
 
 all: $(BIN)
 
@@ -25,7 +25,7 @@ build/%.o: src/%.cpp
 # translation unit that includes it.
 -include $(DEP)
 
-test: $(BIN) test-types test-symbols
+test: $(BIN) test-types test-symbols test-diagnostics
 	@bash tests/run_tests.sh
 
 test-types: build/semantic_type_test
@@ -41,6 +41,14 @@ test-symbols: build/symbol_table_test
 build/symbol_table_test: tests/symbol_table_test.cpp src/symbol_table.cpp src/semantic_type.cpp $(wildcard include/bminor/*.h)
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) tests/symbol_table_test.cpp src/symbol_table.cpp src/semantic_type.cpp -o $@ $(LDFLAGS)
+
+test-diagnostics: $(BIN) build/diagnostics_test
+	@./build/diagnostics_test
+	@python3 tests/diagnostics_json_test.py
+
+build/diagnostics_test: tests/diagnostics_test.cpp src/diagnostics.cpp $(wildcard include/bminor/*.h)
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) tests/diagnostics_test.cpp src/diagnostics.cpp -o $@ $(LDFLAGS)
 
 clean:
 	rm -rf build bin out

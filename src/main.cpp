@@ -17,6 +17,7 @@ struct Options {
   std::string input;
   std::string output;
   std::string format = "ansi";  // ansi | html | none
+  bool jsonDiagnostics = false;
   bool dumpTokens = false;
   bool dumpAst = false;
   bool useColor = true;
@@ -31,6 +32,7 @@ void printUsage(std::ostream& out) {
       << "  --ast                print the abstract syntax tree\n"
       << "  --highlight=<fmt>    output format: ansi (default), html or none\n"
       << "  --out <file>         write the highlighted result to <file>\n"
+      << "  --diagnostics=text|json  structured diagnostics on stderr (default: text)\n"
       << "  --no-color           do not emit ANSI escape sequences\n"
       << "  -h, --help           show this help\n";
 }
@@ -79,6 +81,10 @@ int main(int argc, char** argv) {
       options.dumpTokens = true;
     } else if (argument == "--ast") {
       options.dumpAst = true;
+    } else if (argument == "--diagnostics=json") {
+      options.jsonDiagnostics = true;
+    } else if (argument == "--diagnostics=text") {
+      options.jsonDiagnostics = false;
     } else if (argument == "--no-color") {
       options.useColor = false;
     } else if (argument.rfind("--highlight=", 0) == 0) {
@@ -155,12 +161,16 @@ int main(int argc, char** argv) {
       return 2;
     }
     out << document;
-    std::cerr << "bminor: wrote " << target << "\n";
+    if (!options.jsonDiagnostics) std::cerr << "bminor: wrote " << target << "\n";
   }
 
-  diagnostics.print(std::cerr);
-  if (!diagnostics.all().empty()) {
-    std::cerr << "bminor: " << diagnostics.errorCount() << " error(s) reported\n";
+  if (options.jsonDiagnostics) {
+    diagnostics.printJson(std::cerr);
+  } else {
+    diagnostics.print(std::cerr);
+    if (!diagnostics.all().empty()) {
+      std::cerr << "bminor: " << diagnostics.errorCount() << " error(s) reported\n";
+    }
   }
   return diagnostics.hasErrors() ? 1 : 0;
 }

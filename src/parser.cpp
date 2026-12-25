@@ -88,7 +88,8 @@ const Token& Parser::expect(TokenKind kind, const std::string& message) {
 void Parser::errorAt(const Token& token, const std::string& message) {
   if (panicMode_) return;  // report the first error of a statement only
   panicMode_ = true;
-  diagnostics_.error(token.loc, message + ", found " + describeToken(token));
+  diagnostics_.error(token.loc, message + ", found " + describeToken(token),
+                     token.length, DiagnosticPhase::Parser);
 }
 
 bool Parser::isSynchronizationPoint(TokenKind kind) {

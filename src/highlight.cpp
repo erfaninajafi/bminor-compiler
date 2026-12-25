@@ -168,10 +168,8 @@ std::string renderHtml(const std::string& source, const std::vector<ClassifiedTo
   if (!diagnostics.all().empty()) {
     html += "<div class=\"diagnostics\"><ul>\n";
     for (const Diagnostic& d : diagnostics.all()) {
-      const char* label = d.severity == Severity::Error
-                              ? "error"
-                              : (d.severity == Severity::Warning ? "warning" : "note");
-      html += "<li>" + escapeHtml(d.loc.toString(diagnostics.fileName()) + ": " + label + ": " +
+      const char* label = severityName(d.severity);
+      html += "<li>" + escapeHtml(d.loc.toString(d.file) + ": " + label + ": " +
                                   d.message) +
               "</li>\n";
     }
