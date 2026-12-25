@@ -114,6 +114,7 @@ struct VarDecl : Decl {
 /// `statement ::= ... | block` production of the grammar trivial.
 struct Block : Stmt {
   std::vector<NodePtr> items;
+  SourceLocation end = SourceLocation::invalid(); ///< closing brace or recovered EOF
   explicit Block(SourceLocation loc_) : Stmt(NodeKind::Block, std::move(loc_)) {}
 };
 

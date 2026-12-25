@@ -217,6 +217,7 @@ std::unique_ptr<Block> Parser::parseBlock() {
     synchronize();
     if (!check(TokenKind::LBrace)) return block;
   }
+  block->loc = peek().loc;
   advance();  // '{'
 
   while (!check(TokenKind::RBrace) && !check(TokenKind::EndOfFile)) {
@@ -227,6 +228,7 @@ std::unique_ptr<Block> Parser::parseBlock() {
     if (index_ == start) advance();  // guarantee progress
   }
 
+  block->end = peek().loc;
   if (!match(TokenKind::RBrace)) {
     errorAt(peek(), "expected '}' to close the block");
   }
