@@ -6,6 +6,7 @@
 
 #include "bminor/ast.h"
 #include "bminor/diagnostics.h"
+#include "bminor/global_declarations.h"
 #include "bminor/highlight.h"
 #include "bminor/lexer.h"
 #include "bminor/parser.h"
@@ -17,8 +18,10 @@ struct Options {
   std::string input;
   std::string output;
   std::string format = "ansi";  // ansi | html | none
+  bool jsonDiagnostics = false;
   bool dumpTokens = false;
   bool dumpAst = false;
+  bool scanDeclarations = false;
   bool useColor = true;
 };
 
@@ -29,8 +32,10 @@ void printUsage(std::ostream& out) {
       << "options:\n"
       << "  --tokens             print the token stream (type, lexeme, location)\n"
       << "  --ast                print the abstract syntax tree\n"
+      << "  --scan-declarations  scan and print global declarations (phase two)\n"
       << "  --highlight=<fmt>    output format: ansi (default), html or none\n"
       << "  --out <file>         write the highlighted result to <file>\n"
+      << "  --diagnostics=text|json  structured diagnostics on stderr (default: text)\n"
       << "  --no-color           do not emit ANSI escape sequences\n"
       << "  -h, --help           show this help\n";
 }
@@ -79,6 +84,12 @@ int main(int argc, char** argv) {
       options.dumpTokens = true;
     } else if (argument == "--ast") {
       options.dumpAst = true;
+    } else if (argument == "--scan-declarations") {
+      options.scanDeclarations = true;
+    } else if (argument == "--diagnostics=json") {
+      options.jsonDiagnostics = true;
+    } else if (argument == "--diagnostics=text") {
+      options.jsonDiagnostics = false;
     } else if (argument == "--no-color") {
       options.useColor = false;
     } else if (argument.rfind("--highlight=", 0) == 0) {
@@ -124,6 +135,11 @@ int main(int argc, char** argv) {
   bminor::Parser parser(tokens, diagnostics);
   const std::unique_ptr<bminor::Program> program = parser.parseProgram();
 
+  if (options.scanDeclarations) {
+    auto globals = bminor::scanGlobalDeclarations(*program, diagnostics);
+    bminor::dumpGlobalDeclarations(globals, std::cout);
+  }
+
   if (options.dumpTokens) dumpTokens(tokens, std::cout);
   if (options.dumpAst) bminor::dumpAst(*program, std::cout);
 
@@ -155,12 +171,16 @@ int main(int argc, char** argv) {
       return 2;
     }
     out << document;
-    std::cerr << "bminor: wrote " << target << "\n";
+    if (!options.jsonDiagnostics) std::cerr << "bminor: wrote " << target << "\n";
   }
 
-  diagnostics.print(std::cerr);
-  if (!diagnostics.all().empty()) {
-    std::cerr << "bminor: " << diagnostics.errorCount() << " error(s) reported\n";
+  if (options.jsonDiagnostics) {
+    diagnostics.printJson(std::cerr);
+  } else {
+    diagnostics.print(std::cerr);
+    if (!diagnostics.all().empty()) {
+      std::cerr << "bminor: " << diagnostics.errorCount() << " error(s) reported\n";
+    }
   }
   return diagnostics.hasErrors() ? 1 : 0;
 }

@@ -40,7 +40,7 @@ program         ::= { top_level_decl } EOF
 top_level_decl  ::= function_decl
                   | var_decl
 
-function_decl   ::= 'function' IDENT '(' [ param_list ] ')' [ ':' type_spec ] block
+function_decl   ::= 'function' IDENT '(' [ param_list ] ')' [ ':' type_spec ] ( block | ';' )
 param_list      ::= param { ',' param }
 param           ::= IDENT ':' type_spec
 
@@ -103,7 +103,7 @@ Coverage of the constructs the phase-one system must process:
 | Construct | Production | AST node |
 |-----------|------------|----------|
 | translation unit | `program` | `Program` |
-| function definition | `function_decl` | `FuncDecl` |
+| function definition or prototype | `function_decl` | `FuncDecl` |
 | parameters | `param_list`, `param` | `Param` |
 | variable declaration (global and local) | `var_decl` | `VarDecl` |
 | types, including arrays | `type_spec` | `TypeSpec` |
@@ -121,7 +121,8 @@ Coverage of the constructs the phase-one system must process:
 | literals and names | `primary` | `IntLiteral`, `StringLiteral`, `CharLiteral`, `BoolLiteral`, `IdentifierExpr` |
 
 An omitted result type (`function f() { ... }`) is the same as `: void`; the
-parser materialises an implicit `void` `TypeSpec` node for it.
+parser materialises an implicit `void` `TypeSpec` node for it. In phase two,
+a function header followed by `;` is a prototype; see [global declarations](phase2_declarations.md).
 
 ## 4. Left recursion: analysis and removal
 
@@ -197,7 +198,7 @@ confused with anything else because no other production may continue a type.
 
 **Options.** The three optional parts are also decided by one token:
 `[ ':' type_spec ]` in `function_decl` is entered only on `':'` and the
-alternative is `'{'`; `[ '=' expression ]` in `var_decl` on `'='` versus `';'`;
+alternatives are `'{'` and `';'`; `[ '=' expression ]` in `var_decl` on `'='` versus `';'`;
 `[ 'else' statement ]` on `'else'`.
 
 **Dangling `else`.** The ambiguous classic case

@@ -74,7 +74,7 @@ void Lexer::scanNumber(std::vector<Token>& out) {
       advance();
     }
     Token token = makeToken(TokenKind::Invalid, start, startLoc);
-    diagnostics_.error(startLoc, "malformed integer literal '" + token.lexeme + "'");
+    diagnostics_.error(startLoc, "malformed integer literal '" + token.lexeme + "'", pos_ - startLoc.offset, DiagnosticPhase::Lexer);
     out.push_back(std::move(token));
     return;
   }
@@ -105,7 +105,7 @@ void Lexer::scanString(std::vector<Token>& out) {
           break;
         default:
           diagnostics_.warning(here(), std::string("unknown escape sequence '\\") + escape +
-                                           "' in string literal");
+                                           "' in string literal", 1, DiagnosticPhase::Lexer);
           advance();
           break;
       }
@@ -114,7 +114,7 @@ void Lexer::scanString(std::vector<Token>& out) {
     advance();
   }
   if (!terminated) {
-    diagnostics_.error(startLoc, "unterminated string literal");
+    diagnostics_.error(startLoc, "unterminated string literal", pos_ - startLoc.offset, DiagnosticPhase::Lexer);
   }
   out.push_back(makeToken(TokenKind::StringLiteral, start, startLoc));
 }
@@ -124,7 +124,7 @@ void Lexer::scanCharLiteral(std::vector<Token>& out) {
   const SourceLocation startLoc = here();
   advance();  // opening quote
   if (atEnd() || peek() == '\n') {
-    diagnostics_.error(startLoc, "unterminated character literal");
+    diagnostics_.error(startLoc, "unterminated character literal", pos_ - startLoc.offset, DiagnosticPhase::Lexer);
     out.push_back(makeToken(TokenKind::CharLiteral, start, startLoc));
     return;
   }
@@ -133,7 +133,7 @@ void Lexer::scanCharLiteral(std::vector<Token>& out) {
     if (!atEnd()) advance();
   } else {
     if (peek() == '\'') {
-      diagnostics_.error(startLoc, "empty character literal");
+      diagnostics_.error(startLoc, "empty character literal", 2, DiagnosticPhase::Lexer);
     }
     advance();
   }
@@ -146,7 +146,7 @@ void Lexer::scanCharLiteral(std::vector<Token>& out) {
   // the closing quote (or end of line) and report it.
   while (!atEnd() && peek() != '\'' && peek() != '\n') advance();
   if (peek() == '\'') advance();
-  diagnostics_.error(startLoc, "character literal must contain exactly one character");
+  diagnostics_.error(startLoc, "character literal must contain exactly one character", pos_ - startLoc.offset, DiagnosticPhase::Lexer);
   out.push_back(makeToken(TokenKind::Invalid, start, startLoc));
 }
 
@@ -173,7 +173,7 @@ void Lexer::scanBlockComment(std::vector<Token>& out) {
     advance();
   }
   if (!terminated) {
-    diagnostics_.error(startLoc, "unterminated block comment");
+    diagnostics_.error(startLoc, "unterminated block comment", pos_ - startLoc.offset, DiagnosticPhase::Lexer);
   }
   out.push_back(makeToken(TokenKind::Comment, start, startLoc));
 }
@@ -255,7 +255,7 @@ std::vector<Token> Lexer::tokenize() {
           emit(TokenKind::AmpAmp, 2);
         } else {
           advance();
-          diagnostics_.error(startLoc, "unexpected character '&'; did you mean '&&'?");
+          diagnostics_.error(startLoc, "unexpected character '&'; did you mean '&&'?", pos_ - startLoc.offset, DiagnosticPhase::Lexer);
           out.push_back(makeToken(TokenKind::Invalid, start, startLoc));
         }
         continue;
@@ -264,7 +264,7 @@ std::vector<Token> Lexer::tokenize() {
           emit(TokenKind::PipePipe, 2);
         } else {
           advance();
-          diagnostics_.error(startLoc, "unexpected character '|'; did you mean '||'?");
+          diagnostics_.error(startLoc, "unexpected character '|'; did you mean '||'?", pos_ - startLoc.offset, DiagnosticPhase::Lexer);
           out.push_back(makeToken(TokenKind::Invalid, start, startLoc));
         }
         continue;
@@ -307,7 +307,7 @@ std::vector<Token> Lexer::tokenize() {
       std::snprintf(buffer, sizeof buffer, "\\x%02X", static_cast<unsigned char>(c));
       shown = buffer;
     }
-    diagnostics_.error(startLoc, "unexpected character '" + shown + "' in input");
+    diagnostics_.error(startLoc, "unexpected character '" + shown + "' in input", pos_ - startLoc.offset, DiagnosticPhase::Lexer);
     out.push_back(makeToken(TokenKind::Invalid, start, startLoc));
   }
 
