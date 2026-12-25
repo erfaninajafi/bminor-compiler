@@ -9,7 +9,7 @@ OBJ      := $(patsubst src/%.cpp,build/%.o,$(SRC))
 DEP      := $(OBJ:.o=.d)
 BIN      := bin/bminor
 
-.PHONY: all clean test
+.PHONY: all clean test test-types
 
 all: $(BIN)
 
@@ -25,8 +25,15 @@ build/%.o: src/%.cpp
 # translation unit that includes it.
 -include $(DEP)
 
-test: $(BIN)
+test: $(BIN) test-types
 	@bash tests/run_tests.sh
+
+test-types: build/semantic_type_test
+	@./build/semantic_type_test
+
+build/semantic_type_test: tests/semantic_type_test.cpp src/semantic_type.cpp $(wildcard include/bminor/*.h)
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) tests/semantic_type_test.cpp src/semantic_type.cpp -o $@ $(LDFLAGS)
 
 clean:
 	rm -rf build bin out
