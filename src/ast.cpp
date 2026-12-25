@@ -155,6 +155,7 @@ std::string describe(const Node& node) {
   switch (node.kind) {
     case NodeKind::FunctionDecl:
       out << " name=" << static_cast<const FunctionDecl&>(node).name.lexeme;
+      if (static_cast<const FunctionDecl&>(node).isPrototype()) out << " prototype=true";
       break;
     case NodeKind::Param:
       out << " name=" << static_cast<const Param&>(node).name.lexeme;

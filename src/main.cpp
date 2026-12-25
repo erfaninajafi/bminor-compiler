@@ -6,6 +6,7 @@
 
 #include "bminor/ast.h"
 #include "bminor/diagnostics.h"
+#include "bminor/global_declarations.h"
 #include "bminor/highlight.h"
 #include "bminor/lexer.h"
 #include "bminor/parser.h"
@@ -20,6 +21,7 @@ struct Options {
   bool jsonDiagnostics = false;
   bool dumpTokens = false;
   bool dumpAst = false;
+  bool scanDeclarations = false;
   bool useColor = true;
 };
 
@@ -30,6 +32,7 @@ void printUsage(std::ostream& out) {
       << "options:\n"
       << "  --tokens             print the token stream (type, lexeme, location)\n"
       << "  --ast                print the abstract syntax tree\n"
+      << "  --scan-declarations  scan and print global declarations (phase two)\n"
       << "  --highlight=<fmt>    output format: ansi (default), html or none\n"
       << "  --out <file>         write the highlighted result to <file>\n"
       << "  --diagnostics=text|json  structured diagnostics on stderr (default: text)\n"
@@ -81,6 +84,8 @@ int main(int argc, char** argv) {
       options.dumpTokens = true;
     } else if (argument == "--ast") {
       options.dumpAst = true;
+    } else if (argument == "--scan-declarations") {
+      options.scanDeclarations = true;
     } else if (argument == "--diagnostics=json") {
       options.jsonDiagnostics = true;
     } else if (argument == "--diagnostics=text") {
@@ -129,6 +134,11 @@ int main(int argc, char** argv) {
 
   bminor::Parser parser(tokens, diagnostics);
   const std::unique_ptr<bminor::Program> program = parser.parseProgram();
+
+  if (options.scanDeclarations) {
+    auto globals = bminor::scanGlobalDeclarations(*program, diagnostics);
+    bminor::dumpGlobalDeclarations(globals, std::cout);
+  }
 
   if (options.dumpTokens) dumpTokens(tokens, std::cout);
   if (options.dumpAst) bminor::dumpAst(*program, std::cout);

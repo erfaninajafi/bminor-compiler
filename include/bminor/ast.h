@@ -97,7 +97,8 @@ struct FunctionDecl : Decl {
   Token name;
   std::vector<std::unique_ptr<Param>> params;
   TypeSpecPtr returnType;
-  std::unique_ptr<Node> body;  ///< always a Block in this phase
+  std::unique_ptr<Node> body;  ///< Block for definition, null for prototype
+  bool isPrototype() const { return !body; }
   explicit FunctionDecl(SourceLocation loc_) : Decl(NodeKind::FunctionDecl, std::move(loc_)) {}
 };
 

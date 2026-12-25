@@ -68,7 +68,7 @@ std::string SemanticType::toString() const {
 }
 
 SemanticType typeFromSpec(const TypeSpec* spec) {
-  if (!spec) return {};
+  if (!spec || spec->keyword.lexeme == "<missing>") return {};
   switch (spec->keyword.kind) {
     case TokenKind::KwInteger: return SemanticType::primitive(TypeKind::Integer);
     case TokenKind::KwBoolean: return SemanticType::primitive(TypeKind::Boolean);

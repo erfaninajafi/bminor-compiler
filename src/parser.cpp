@@ -171,6 +171,7 @@ DeclPtr Parser::parseFunctionDecl() {
     decl->returnType = std::move(type);
   }
 
+  if (match(TokenKind::Semicolon)) return decl; // prototype
   decl->body = parseBlock();
   return decl;
 }
