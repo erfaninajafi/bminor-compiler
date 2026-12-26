@@ -22,8 +22,8 @@ std::string location(const SourceSite& site) {
 SemanticType signature(const FunctionDecl& decl) {
   std::vector<SemanticType> params;
   for (const auto& param : decl.params)
-    params.push_back(typeFromSpec(param ? param->type.get() : nullptr));
-  return SemanticType::function(typeFromSpec(decl.returnType.get()), std::move(params));
+    params.push_back(valueTypeFromSpec(param ? param->type.get() : nullptr));
+  return SemanticType::function(resultTypeFromSpec(decl.returnType.get()), std::move(params));
 }
 
 }  // namespace
@@ -36,7 +36,7 @@ GlobalDeclarations scanGlobalDeclarations(const Program& program, DiagnosticBag&
     if (node->kind == NodeKind::VarDecl) {
       const auto& decl = static_cast<const VarDecl&>(*node);
       if (!usableName(decl.name)) continue;
-      const auto type = typeFromSpec(decl.type.get());
+      const auto type = valueTypeFromSpec(decl.type.get());
       const SourceSite site{diagnostics.fileName(), decl.name.loc};
       const auto added = result.symbols.declare(global, decl.name.lexeme, SymbolKind::Variable,
                                                 type, site);

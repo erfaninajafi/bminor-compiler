@@ -80,4 +80,25 @@ SemanticType typeFromSpec(const TypeSpec* spec) {
   }
 }
 
+namespace {
+bool validValueType(const SemanticType& type) {
+  switch (type.kind()) {
+    case TypeKind::Integer: case TypeKind::Boolean:
+    case TypeKind::Char: case TypeKind::String: return true;
+    case TypeKind::Array: return validValueType(type.parts().at(0));
+    default: return false;
+  }
+}
+} // namespace
+
+SemanticType valueTypeFromSpec(const TypeSpec* spec) {
+  const auto type = typeFromSpec(spec);
+  return validValueType(type) ? type : SemanticType{};
+}
+
+SemanticType resultTypeFromSpec(const TypeSpec* spec) {
+  const auto type = typeFromSpec(spec);
+  return type.kind() == TypeKind::Void || validValueType(type) ? type : SemanticType{};
+}
+
 }  // namespace bminor

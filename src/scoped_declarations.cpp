@@ -101,7 +101,7 @@ class ScopeBuilder {
                ScopeId scope, SymbolKind kind) {
     if (!usable(name)) return;
     auto& symbols = result_.globals.symbols;
-    const auto added = symbols.declare(scope, name.lexeme, kind, typeFromSpec(type),
+    const auto added = symbols.declare(scope, name.lexeme, kind, valueTypeFromSpec(type),
                                       {diagnostics_.fileName(), name.loc},
                                       kind == SymbolKind::Parameter);
     if (!added.inserted) {

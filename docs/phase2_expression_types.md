@@ -32,6 +32,7 @@ the first token of a mismatched argument.
 
 The result exposes typed expressions and assignability separately from
 the textual AST annotation, for future statement/flow/IntelliSense passes.
-This pass does not yet validate declaration types, initializer compatibility,
-return statements, condition types, or definite initialization. The original
+Declaration types, initializer compatibility, and condition types are
+validated by the separate [statement type pass](phase2_statement_types.md).
+Return checking and definite initialization follow later. The original
 phase-one syntax fixtures are not necessarily semantically valid.

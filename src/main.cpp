@@ -11,6 +11,7 @@
 #include "bminor/scoped_declarations.h"
 #include "bminor/name_resolution.h"
 #include "bminor/expression_types.h"
+#include "bminor/statement_types.h"
 #include "bminor/highlight.h"
 #include "bminor/lexer.h"
 #include "bminor/parser.h"
@@ -42,7 +43,7 @@ void printUsage(std::ostream& out) {
       << "  --scan-declarations  scan and print global declarations (phase two)\n"
       << "  --scan-scopes        build and print lexical scopes (phase two)\n"
       << "  --resolve-names      resolve and print identifier references (phase two)\n"
-      << "  --check-types       check expression types and annotate AST (phase two)\n"
+      << "  --check-types       check expression and statement types (phase two)\n"
       << "  --highlight=<fmt>    output format: ansi (default), html or none\n"
       << "  --out <file>         write the highlighted result to <file>\n"
       << "  --diagnostics=text|json  structured diagnostics on stderr (default: text)\n"
@@ -160,7 +161,10 @@ int main(int argc, char** argv) {
       if (options.resolveNames || options.checkTypes) {
         auto resolved = bminor::resolveNames(*program, std::move(scoped), diagnostics);
         if (options.resolveNames) bminor::dumpReferences(resolved, std::cout);
-        if (options.checkTypes) bminor::checkExpressionTypes(*program, resolved, diagnostics);
+        if (options.checkTypes) {
+          auto expressions = bminor::checkExpressionTypes(*program, resolved, diagnostics);
+          bminor::checkDeclarationAndStatementTypes(*program, resolved, expressions, diagnostics);
+        }
       }
     }
   }
