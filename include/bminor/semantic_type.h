@@ -33,5 +33,8 @@ class SemanticType {
 };
 
 SemanticType typeFromSpec(const TypeSpec* spec);
+// Context-aware declaration types; invalid value types become error types.
+SemanticType valueTypeFromSpec(const TypeSpec* spec);
+SemanticType resultTypeFromSpec(const TypeSpec* spec);
 
 }  // namespace bminor

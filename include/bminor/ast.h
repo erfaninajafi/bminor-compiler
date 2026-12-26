@@ -181,12 +181,14 @@ struct UnaryExpr : Expr {
 };
 
 struct CallExpr : Expr {
+  Token openParen; ///< location for call diagnostics
   ExprPtr callee;  ///< usually an IdentifierExpr
   std::vector<ExprPtr> arguments;
   explicit CallExpr(SourceLocation loc_) : Expr(NodeKind::CallExpr, std::move(loc_)) {}
 };
 
 struct IndexExpr : Expr {
+  Token openBracket; ///< location for subscript diagnostics
   ExprPtr base;
   ExprPtr index;
   explicit IndexExpr(SourceLocation loc_) : Expr(NodeKind::IndexExpr, std::move(loc_)) {}
