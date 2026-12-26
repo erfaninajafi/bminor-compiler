@@ -447,23 +447,23 @@ ExprPtr Parser::parsePostfix() {
     if (check(TokenKind::LBracket)) {
       const Token& bracket = advance();
       auto indexExpr = std::make_unique<IndexExpr>(expr->loc);
+      indexExpr->openBracket = bracket;
       indexExpr->base = std::move(expr);
       indexExpr->index = parseExpression();
       expect(TokenKind::RBracket, "expected ']' after the index expression");
       expr = std::move(indexExpr);
-      (void)bracket;
       continue;
     }
     if (check(TokenKind::LParen)) {
       const Token& paren = advance();
       auto call = std::make_unique<CallExpr>(expr->loc);
+      call->openParen = paren;
       call->callee = std::move(expr);
       if (!check(TokenKind::RParen)) {
         call->arguments = parseArgumentList();
       }
       expect(TokenKind::RParen, "expected ')' after the argument list");
       expr = std::move(call);
-      (void)paren;
       continue;
     }
     break;
