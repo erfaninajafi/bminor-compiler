@@ -10,6 +10,7 @@
 #include "bminor/global_declarations.h"
 #include "bminor/scoped_declarations.h"
 #include "bminor/name_resolution.h"
+#include "bminor/expression_types.h"
 #include "bminor/highlight.h"
 #include "bminor/lexer.h"
 #include "bminor/parser.h"
@@ -27,6 +28,7 @@ struct Options {
   bool scanDeclarations = false;
   bool scanScopes = false;
   bool resolveNames = false;
+  bool checkTypes = false;
   bool useColor = true;
 };
 
@@ -40,6 +42,7 @@ void printUsage(std::ostream& out) {
       << "  --scan-declarations  scan and print global declarations (phase two)\n"
       << "  --scan-scopes        build and print lexical scopes (phase two)\n"
       << "  --resolve-names      resolve and print identifier references (phase two)\n"
+      << "  --check-types       check expression types and annotate AST (phase two)\n"
       << "  --highlight=<fmt>    output format: ansi (default), html or none\n"
       << "  --out <file>         write the highlighted result to <file>\n"
       << "  --diagnostics=text|json  structured diagnostics on stderr (default: text)\n"
@@ -97,6 +100,8 @@ int main(int argc, char** argv) {
       options.scanScopes = true;
     } else if (argument == "--resolve-names") {
       options.resolveNames = true;
+    } else if (argument == "--check-types") {
+      options.checkTypes = true;
     } else if (argument == "--diagnostics=json") {
       options.jsonDiagnostics = true;
     } else if (argument == "--diagnostics=text") {
@@ -146,15 +151,16 @@ int main(int argc, char** argv) {
   bminor::Parser parser(tokens, diagnostics);
   const std::unique_ptr<bminor::Program> program = parser.parseProgram();
 
-  if (options.scanDeclarations || options.scanScopes || options.resolveNames) {
+  if (options.scanDeclarations || options.scanScopes || options.resolveNames || options.checkTypes) {
     auto globals = bminor::scanGlobalDeclarations(*program, diagnostics);
     if (options.scanDeclarations) bminor::dumpGlobalDeclarations(globals, std::cout);
-    if (options.scanScopes || options.resolveNames) {
+    if (options.scanScopes || options.resolveNames || options.checkTypes) {
       auto scoped = bminor::buildScopes(*program, std::move(globals), diagnostics);
       if (options.scanScopes) bminor::dumpScopes(scoped, std::cout);
-      if (options.resolveNames) {
+      if (options.resolveNames || options.checkTypes) {
         auto resolved = bminor::resolveNames(*program, std::move(scoped), diagnostics);
-        bminor::dumpReferences(resolved, std::cout);
+        if (options.resolveNames) bminor::dumpReferences(resolved, std::cout);
+        if (options.checkTypes) bminor::checkExpressionTypes(*program, resolved, diagnostics);
       }
     }
   }
