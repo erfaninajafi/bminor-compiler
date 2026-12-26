@@ -9,6 +9,7 @@
 #include "bminor/diagnostics.h"
 #include "bminor/global_declarations.h"
 #include "bminor/scoped_declarations.h"
+#include "bminor/name_resolution.h"
 #include "bminor/highlight.h"
 #include "bminor/lexer.h"
 #include "bminor/parser.h"
@@ -25,6 +26,7 @@ struct Options {
   bool dumpAst = false;
   bool scanDeclarations = false;
   bool scanScopes = false;
+  bool resolveNames = false;
   bool useColor = true;
 };
 
@@ -37,6 +39,7 @@ void printUsage(std::ostream& out) {
       << "  --ast                print the abstract syntax tree\n"
       << "  --scan-declarations  scan and print global declarations (phase two)\n"
       << "  --scan-scopes        build and print lexical scopes (phase two)\n"
+      << "  --resolve-names      resolve and print identifier references (phase two)\n"
       << "  --highlight=<fmt>    output format: ansi (default), html or none\n"
       << "  --out <file>         write the highlighted result to <file>\n"
       << "  --diagnostics=text|json  structured diagnostics on stderr (default: text)\n"
@@ -92,6 +95,8 @@ int main(int argc, char** argv) {
       options.scanDeclarations = true;
     } else if (argument == "--scan-scopes") {
       options.scanScopes = true;
+    } else if (argument == "--resolve-names") {
+      options.resolveNames = true;
     } else if (argument == "--diagnostics=json") {
       options.jsonDiagnostics = true;
     } else if (argument == "--diagnostics=text") {
@@ -141,12 +146,16 @@ int main(int argc, char** argv) {
   bminor::Parser parser(tokens, diagnostics);
   const std::unique_ptr<bminor::Program> program = parser.parseProgram();
 
-  if (options.scanDeclarations || options.scanScopes) {
+  if (options.scanDeclarations || options.scanScopes || options.resolveNames) {
     auto globals = bminor::scanGlobalDeclarations(*program, diagnostics);
     if (options.scanDeclarations) bminor::dumpGlobalDeclarations(globals, std::cout);
-    if (options.scanScopes) {
+    if (options.scanScopes || options.resolveNames) {
       auto scoped = bminor::buildScopes(*program, std::move(globals), diagnostics);
-      bminor::dumpScopes(scoped, std::cout);
+      if (options.scanScopes) bminor::dumpScopes(scoped, std::cout);
+      if (options.resolveNames) {
+        auto resolved = bminor::resolveNames(*program, std::move(scoped), diagnostics);
+        bminor::dumpReferences(resolved, std::cout);
+      }
     }
   }
 
